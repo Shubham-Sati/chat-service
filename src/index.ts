@@ -7,7 +7,7 @@ import * as dotenv from "dotenv";
 dotenv.config();
 
 import App from "./app";
-import logger from "./common/logger";
+import logger from "./common/logger/index";
 
 // Default port configuration
 const PORT = parseInt(process.env.PORT || "3000");

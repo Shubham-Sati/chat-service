@@ -1,6 +1,5 @@
 /**
  * Logging utility for chat-service
- * Based on zoop-admin-service logging patterns
  *
  * This provides structured logging throughout the application
  * with consistent formatting and different log levels.
