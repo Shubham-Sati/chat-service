@@ -90,9 +90,7 @@ export default class App {
   start(port: number): Promise<NetServer> {
     return new Promise((resolve, reject) => {
       const server = this.httpServer.listen(port, () => {
-        logger.info(`🚀 Chat service started on port ${port}`, {
-          port: port,
-        });
+        logger.info(`🚀 Chat service started on port ${port}`);
         resolve(server);
       });
 
