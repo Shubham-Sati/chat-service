@@ -41,15 +41,13 @@ export const initializeDatabase = async (): Promise<DataSource> => {
   }
 
   try {
-    logger.info("[Database] Attempting to connect to PostgreSQL...");
-
     // Initialize the connection
     dataSource = await AppDataSource.initialize();
     isInitialized = true;
 
     // Log connection details for monitoring
     const options = dataSource.options as any;
-    logger.info("[Database] ✅ Connected successfully", {
+    logger.info("🎖️ Database connected successfully", {
       host: options.host || "unknown",
       database: options.database || "unknown",
       poolSize: options.poolSize || "default",
@@ -113,23 +111,26 @@ const setupConnectionEventListeners = (): void => {
  * @returns Promise<void>
  */
 export const closeDatabase = async (): Promise<void> => {
-  // Only close if connection exists
-  if (dataSource && isInitialized) {
-    try {
-      logger.info("[Database] Closing connection...");
+  // Only close if connection exists and is initialized
+  if (!dataSource || !isInitialized) {
+    logger.debug("[Database] No active connection to close");
+    return;
+  }
 
-      // Destroy the connection and clean up resources
-      await dataSource.destroy();
+  try {
+    logger.info("[Database] Closing connection...");
 
-      // Reset singleton state
-      isInitialized = false;
-      dataSource = null;
+    // Destroy the connection and clean up resources
+    await dataSource.destroy();
 
-      logger.info("[Database] Connection closed successfully");
-    } catch (error) {
-      logger.error("[Database] Error closing connection", { error });
-      throw error;
-    }
+    logger.info("[Database] Connection closed successfully");
+  } catch (error) {
+    // Log error but don't throw - connection might already be closed
+    logger.warn("[Database] Error while closing connection (may already be closed)", { error });
+  } finally {
+    // Always reset singleton state
+    isInitialized = false;
+    dataSource = null;
   }
 };
 

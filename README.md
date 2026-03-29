@@ -169,22 +169,34 @@ chat-service/
 ```
 chat-service/
 ├── src/
-│   ├── app.ts              # Main application class
-│   ├── index.ts            # Entry point
-│   ├── database/           # Database layer
-│   │   ├── connection.ts   # Singleton database connection
-│   │   ├── scopes.ts       # Functional query scopes
-│   │   └── scope-builder.ts # Fluent query chain builder
-│   ├── config/             # Configuration management
-│   │   └── database.ts     # Database configuration with detailed comments
-│   ├── entities/           # TypeORM entities (added as needed)
+│   ├── app.ts                  # Main application class with initialization methods
+│   ├── index.ts                # Entry point
+│   ├── config.ts               # Application configuration
+│   ├── middleware/             # Middleware layer
+│   │   ├── index.ts            # Middleware initialization
+│   │   └── errorHandler.ts     # Error handling middleware
+│   ├── routes/                 # Route definitions
+│   │   ├── index.ts            # Route initialization
+│   │   ├── health.routes.ts    # Health check endpoints
+│   │   └── api/                # API routes
+│   │       └── index.ts        # API router and documentation
+│   ├── database/               # Database layer
+│   │   ├── connection.ts       # Singleton database connection
+│   │   ├── scopes.ts           # Functional query scopes
+│   │   └── scope-builder.ts    # Fluent query chain builder
+│   ├── config/                 # Configuration management
+│   │   └── database.ts         # Database configuration with detailed comments
+│   ├── entities/               # TypeORM entities (added as needed)
 │   └── common/
-│       └── logger.ts       # Logging utility
-├── dist/                   # Compiled JavaScript
-├── .env                    # Environment configuration
-├── package.json            # Dependencies and scripts
-├── tsconfig.json           # TypeScript configuration
-└── README.md              # This file
+│       └── logger/
+│           └── index.ts        # Structured logging utility
+├── docs/                       # Documentation
+│   └── 01-basic-server-setup.md # Phase 1 detailed documentation
+├── dist/                       # Compiled JavaScript
+├── .env                        # Environment configuration
+├── package.json                # Dependencies and scripts
+├── tsconfig.json               # TypeScript configuration
+└── README.md                   # This file
 ```
 
 ---

@@ -2,69 +2,54 @@
  * Main Application class for chat-service
  * Based on zoop-admin-service/src/app.ts pattern
  *
- * This class sets up the Express server following the exact same pattern
- * as the reference zoop-admin-service implementation.
+ * This class sets up the Express server following clean architecture principles
+ * with proper separation of concerns for middleware, routes, and error handling.
  */
 
-import express, { Express, Request, Response } from "express";
-import bodyParser from "body-parser";
-import helmet from "helmet";
-import cors from "cors";
-import requestIp from "request-ip";
+import express, { Express } from "express";
 import { Server as NetServer } from "net";
 import logger from "@/common/logger";
-import {
-  initializeDatabase,
-  closeDatabase,
-  isConnected,
-} from "@/database/connection";
+import { initializeDatabase, closeDatabase } from "@/database/connection";
+import { initializeMiddleware } from "@/middleware";
+import { initializeRoutes } from "@/routes";
+import { initializeErrorHandling } from "@/middleware/errorHandler";
 
 export default class App {
   private httpServer: Express = express();
 
   constructor() {
-    // Initialize App Middlewares
-    // helmet() automatically adds a bunch of security-related headers to your responses to protect against common attacks like:
-    // XSS (Cross-Site Scripting)
-    // Clickjacking
-    // MIME sniffing
-    // Data injection attacks
-    // NOTE: Sometimes CSP can break frontend apps (React/Vite) → you may need to configure it as below commented line
-    this.httpServer.use(helmet());
+    logger.info("Initializing Chat Service Application...");
 
-    this.httpServer.use(cors());
-    this.httpServer.use(requestIp.mw());
-    this.httpServer.use(
-      bodyParser.urlencoded({ limit: "70mb", extended: true }),
-    );
-    this.httpServer.use(bodyParser.json({ limit: "70mb" }));
+    // Initialize components in the correct order
+    this.initializeMiddleware();
+    this.initializeRoutes();
+    this.initializeErrorHandling();
 
-    // Default route (same as zoop-admin-service)
-    this.httpServer.get("/", (req: Request, res: Response) => {
-      res.send("Up");
-    });
+    logger.info("🎖️ Application initialized successfully");
+  }
 
-    // Health check route for basic monitoring
-    this.httpServer.get("/health", (req: Request, res: Response) => {
-      const uptimeMinutes = Math.floor(process.uptime() / 60);
-      res.json({
-        status: "healthy",
-        service: "chat-service",
-        timestamp: new Date().toISOString(),
-        uptime: uptimeMinutes,
-        database: {
-          connected: isConnected(),
-        },
-      });
-    });
+  /**
+   * Initialize all middleware
+   * Security, parsing, logging, etc.
+   */
+  private initializeMiddleware(): void {
+    initializeMiddleware(this.httpServer);
+  }
 
-    // Handle 404 (same pattern as zoop-admin-service)
-    this.httpServer.use("*", (req: Request, res: Response) => {
-      res.status(404).send({
-        err: "That's a bad endpoint!",
-        data: null,
-      });
-    });
+  /**
+   * Initialize all routes
+   * Health checks, API endpoints, etc.
+   */
+  private initializeRoutes(): void {
+    initializeRoutes(this.httpServer);
+  }
+
+  /**
+   * Initialize error handling
+   * Must be called LAST to catch all errors
+   */
+  private initializeErrorHandling(): void {
+    initializeErrorHandling(this.httpServer);
   }
 
   /**
@@ -78,7 +63,6 @@ export default class App {
     try {
       // Initialize database connection before starting server
       await initializeDatabase();
-      logger.info(`🏅 Database connection established`);
     } catch (error) {
       // If database connection fails, don't start the server
       // This prevents the app from running without database
@@ -87,35 +71,121 @@ export default class App {
     }
 
     return new Promise((resolve, reject) => {
-      // Start the HTTP server after database is connected
-      const server = this.httpServer.listen(port, () => {
-        logger.info(`🏅 Chat service started on port ${port}`);
-        resolve(server);
-      });
+      try {
+        // Start the HTTP server after database is connected
+        const server = this.httpServer.listen(port, () => {
+          logger.info(`🎖️ Chat service started successfully`, {
+            port,
+            environment: process.env.NODE_ENV || "development",
+            nodeVersion: process.version,
+            pid: process.pid,
+          });
 
-      // Handle server close event
-      server.on("close", async (e: any) => {
-        logger.info("🔻 Chat service shutting down", { data: e });
-        // Close database connection before exit
-        await closeDatabase();
-        process.exit();
-      });
+          // logger.info("📡 Server endpoints:", {
+          //   health: `http://localhost:${port}/health`,
+          // api: `http://localhost:${port}/api`,
+          // docs: `http://localhost:${port}/api/docs`,
+          // });
 
-      // Graceful shutdown on SIGINT (Ctrl+C)
-      // This pattern ensures database connections are properly closed
-      process.on("SIGINT", async () => {
-        logger.info("Received SIGINT, shutting down gracefully");
-        await closeDatabase();
-        server.close();
-      });
+          resolve(server);
+        });
 
-      // Graceful shutdown on SIGTERM (kill command)
-      // Important for container environments like Docker/K8s
-      process.on("SIGTERM", async () => {
-        logger.info("Received SIGTERM, shutting down gracefully");
-        await closeDatabase();
-        server.close();
-      });
+        // Handle server errors
+        server.on("error", (error: any) => {
+          if (error.syscall !== "listen") {
+            throw error;
+          }
+
+          const bind =
+            typeof port === "string" ? `Pipe ${port}` : `Port ${port}`;
+
+          // Handle specific listen errors with friendly messages
+          switch (error.code) {
+            case "EACCES":
+              logger.error(`${bind} requires elevated privileges`);
+              process.exit(1);
+              break;
+            case "EADDRINUSE":
+              logger.error(`${bind} is already in use`);
+              process.exit(1);
+              break;
+            default:
+              throw error;
+          }
+        });
+
+        // Handle server close event
+        server.on("close", () => {
+          logger.info("🛬 Server closing initiated");
+        });
+
+        // Setup graceful shutdown handlers
+        this.setupGracefulShutdown(server);
+      } catch (error) {
+        logger.error("Failed to start server", { error });
+        reject(error);
+      }
     });
+  }
+
+  /**
+   * Setup graceful shutdown handlers
+   * Ensures proper cleanup of resources on exit
+   */
+  private setupGracefulShutdown(server: NetServer): void {
+    const gracefulShutdown = async (signal: string) => {
+      logger.info(`⚠️  Received ${signal}, starting graceful shutdown...`);
+
+      // Stop accepting new connections
+      server.close(async () => {
+        logger.info("✅ Server closed for new connections");
+
+        // Cleanup resources
+        await this.cleanup();
+
+        logger.info("✅ Graceful shutdown complete.");
+        logger.info("👋 Server closed successfully");
+        process.exit(0);
+      });
+
+      // Force shutdown after 30 seconds
+      setTimeout(() => {
+        logger.error(
+          "❌ Could not close connections in time, forcefully shutting down",
+        );
+        process.exit(1);
+      }, 30000);
+    };
+
+    // Listen for termination signals
+    process.on("SIGTERM", () => gracefulShutdown("SIGTERM"));
+    process.on("SIGINT", () => gracefulShutdown("SIGINT"));
+  }
+
+  /**
+   * Cleanup resources before shutdown
+   * Close database connections, clear caches, etc.
+   */
+  private async cleanup(): Promise<void> {
+    logger.info("Cleaning up resources...");
+
+    // Close database connection
+    await closeDatabase();
+
+    // Future cleanup tasks can be added here:
+    // - Close Redis connections
+    // - Flush caches
+    // - Save state
+    // - Close WebSocket connections
+
+    logger.info("✓ Cleanup complete");
+  }
+
+  /**
+   * Get the Express application instance
+   * Useful for testing or extending the app
+   */
+  public getApp(): Express {
+    return this.httpServer;
   }
 }

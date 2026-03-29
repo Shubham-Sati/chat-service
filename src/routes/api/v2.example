@@ -1,0 +1,32 @@
+/**
+ * API Version 2 Routes (Example for future use)
+ *
+ * When you need to create v2, rename this file to v2/index.ts
+ * and uncomment the import in api/index.ts
+ */
+
+import { Router } from "express";
+
+const v2Router = Router();
+
+// V2 API root
+v2Router.get("/", (req, res) => {
+  res.json({
+    version: "v2",
+    message: "API Version 2",
+    breaking_changes: [
+      "User response format changed",
+      "Authentication now uses JWT refresh tokens",
+      // List breaking changes from v1
+    ],
+    endpoints: {
+      // List v2 endpoints
+    },
+  });
+});
+
+// V2 routes would go here
+// Note: You can import and reuse v1 routes that haven't changed:
+// import { unchangedRoute } from '../v1/some.routes';
+
+export default v2Router;
