@@ -10,6 +10,7 @@ import express, { Express, Request, Response } from "express";
 import bodyParser from "body-parser";
 import helmet from "helmet";
 import cors from "cors";
+import cookieParser from "cookie-parser";
 import requestIp from "request-ip";
 import { Server as NetServer } from "net";
 import logger from "@/common/logger";
@@ -17,7 +18,8 @@ import {
   initializeDatabase,
   closeDatabase,
   isConnected,
-} from "@/database/connection";
+} from "@/db/connection";
+import routes from "@/routes";
 
 export default class App {
   private httpServer: Express = express();
@@ -33,6 +35,7 @@ export default class App {
     this.httpServer.use(helmet());
 
     this.httpServer.use(cors());
+    this.httpServer.use(cookieParser());
     this.httpServer.use(requestIp.mw());
     this.httpServer.use(
       bodyParser.urlencoded({ limit: "70mb", extended: true }),
@@ -57,6 +60,9 @@ export default class App {
         },
       });
     });
+
+    // Mount API routes
+    this.httpServer.use(routes);
 
     // Handle 404 (same pattern as zoop-admin-service)
     this.httpServer.use("*", (req: Request, res: Response) => {
