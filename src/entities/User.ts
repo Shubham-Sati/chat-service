@@ -46,7 +46,7 @@ export class User {
   metadata?: object; // Additional user data
 
   @Column({ type: "text", nullable: true })
-  refresh_token?: string; // Store hashed version
+  refresh_token?: string; // Store hashed refresh token
 
   @Column({ type: "timestamp", nullable: true })
   last_seen_at?: Date;

@@ -40,23 +40,28 @@ export const handleValidationErrors = (
 export const validateRegistration: ValidationChain[] = [
   body("email")
     .trim()
+    .notEmpty()
+    .withMessage("Email is required")
     .isEmail()
     .withMessage("Please provide a valid email address")
-    .normalizeEmail()
-    .isLength({ max: 255 })
-    .withMessage("Email must not exceed 255 characters"),
+    .isLength({ max: 40 })
+    .withMessage("Email must not exceed 40 characters"),
 
   body("username")
     .trim()
-    .isLength({ min: 3, max: 50 })
-    .withMessage("Username must be between 3 and 50 characters")
+    .notEmpty()
+    .withMessage("Username is required")
+    .isLength({ min: 3, max: 15 })
+    .withMessage("Username must be between 3 and 15 characters")
     .matches(/^[a-zA-Z0-9_-]+$/)
     .withMessage(
-      "Username can only contain letters, numbers, hyphens, and underscores",
-    )
-    .escape(),
+      "Username can only contain letters, numbers, hyphens (-) and underscores (_)",
+    ),
 
   body("password")
+    .trim()
+    .notEmpty()
+    .withMessage("Password is required")
     .isLength({ min: 5 })
     .withMessage("Password must be at least 5 characters long")
     .matches(/\d/)
@@ -67,9 +72,8 @@ export const validateRegistration: ValidationChain[] = [
   body("full_name")
     .optional()
     .trim()
-    .isLength({ min: 1, max: 100 })
-    .withMessage("Full name must be between 1 and 100 characters")
-    .escape(),
+    .isLength({ min: 1, max: 40 })
+    .withMessage("Full name must be between 1 and 40 characters"),
 ];
 
 /**
@@ -78,15 +82,23 @@ export const validateRegistration: ValidationChain[] = [
 export const validateLogin: ValidationChain[] = [
   body("email")
     .trim()
+    .notEmpty()
+    .withMessage("Email is required")
     .isEmail()
     .withMessage("Please provide a valid email address")
-    .normalizeEmail(),
+    .isLength({ max: 40 })
+    .withMessage("Email must not exceed 40 characters"),
 
   body("password")
+    .trim()
     .notEmpty()
     .withMessage("Password is required")
-    .isLength({ min: 1 })
-    .withMessage("Password cannot be empty"),
+    .isLength({ min: 5 })
+    .withMessage("Password must be at least 5 characters long")
+    .matches(/\d/)
+    .withMessage("Password must contain at least one number")
+    .matches(/[!@#$%^&*(),.?":{}|<>]/)
+    .withMessage("Password must contain at least one special character"),
 ];
 
 /**
@@ -95,9 +107,12 @@ export const validateLogin: ValidationChain[] = [
 export const validateEmail: ValidationChain[] = [
   body("email")
     .trim()
+    .notEmpty()
+    .withMessage("Email is required")
     .isEmail()
     .withMessage("Please provide a valid email address")
-    .normalizeEmail(),
+    .isLength({ max: 40 })
+    .withMessage("Email must not exceed 40 characters"),
 ];
 
 /**
@@ -112,6 +127,9 @@ export const validatePasswordReset: ValidationChain[] = [
     .withMessage("Invalid reset token"),
 
   body("password")
+    .trim()
+    .notEmpty()
+    .withMessage("Password is required")
     .isLength({ min: 5 })
     .withMessage("Password must be at least 5 characters long")
     .matches(/\d/)
@@ -119,6 +137,8 @@ export const validatePasswordReset: ValidationChain[] = [
     .matches(/[!@#$%^&*(),.?":{}|<>]/)
     .withMessage("Password must contain at least one special character"),
 ];
+
+// TODO: need to check all the validation below
 
 /**
  * Profile update validation
@@ -147,9 +167,7 @@ export const validateProfileUpdate: ValidationChain[] = [
  * Password change validation
  */
 export const validatePasswordChange: ValidationChain[] = [
-  body("old_password")
-    .notEmpty()
-    .withMessage("Current password is required"),
+  body("old_password").notEmpty().withMessage("Current password is required"),
 
   body("new_password")
     .isLength({ min: 5 })
@@ -194,9 +212,5 @@ export const sanitizeInput = (
  * Use this to combine validation rules with error handling
  */
 export const validate = (validations: ValidationChain[]) => {
-  return [
-    sanitizeInput,
-    ...validations,
-    handleValidationErrors,
-  ];
+  return [sanitizeInput, ...validations, handleValidationErrors];
 };
