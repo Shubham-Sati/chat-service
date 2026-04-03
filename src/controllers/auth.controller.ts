@@ -39,10 +39,20 @@ export const register = async (req: Request, res: Response) => {
       maxAge: 7 * 24 * 60 * 60 * 1000, // 7 days
     });
 
+    const userResponse = {
+      user_id: result.user.user_pid,
+      username: result.user.username,
+      email: result.user.email,
+      full_name: result.user.full_name,
+      avatar_url: result.user.avatar_url,
+      metadata: result.user.metadata,
+      is_active: result.user.is_active,
+    };
+
     // Send success response
     const response = new CreatedResponse(
       {
-        user: result.user,
+        user: userResponse,
         accessToken: result.accessToken,
       },
       "User registered successfully",
@@ -78,10 +88,21 @@ export const login = async (req: Request, res: Response) => {
       maxAge: 7 * 24 * 60 * 60 * 1000, // 7 days
     });
 
+    // Filter user data for response (exclude sensitive fields)
+    const userResponse = {
+      user_id: result.user.user_pid, // Rename user_pid to user_id in response
+      username: result.user.username,
+      email: result.user.email,
+      full_name: result.user.full_name,
+      avatar_url: result.user.avatar_url,
+      metadata: result.user.metadata,
+      is_active: result.user.is_active,
+    };
+
     // Send success response
     const response = new OkResponse(
       {
-        user: result.user,
+        user: userResponse,
         accessToken: result.accessToken,
       },
       "Login successful",
@@ -123,10 +144,21 @@ export const refreshToken = async (req: Request, res: Response) => {
       maxAge: 7 * 24 * 60 * 60 * 1000, // 7 days
     });
 
+    // Filter user data for response (exclude sensitive fields)
+    const userResponse = {
+      user_id: result.user.user_pid, // Rename user_pid to user_id in response
+      username: result.user.username,
+      email: result.user.email,
+      full_name: result.user.full_name,
+      avatar_url: result.user.avatar_url,
+      metadata: result.user.metadata,
+      is_active: result.user.is_active,
+    };
+
     // Send success response
     const response = new OkResponse(
       {
-        user: result.user,
+        user: userResponse,
         accessToken: result.accessToken,
       },
       "Token refreshed successfully",
