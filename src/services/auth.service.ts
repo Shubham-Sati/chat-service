@@ -5,24 +5,24 @@
  */
 
 import bcrypt from "bcrypt";
-import { 
-  findUserByEmail, 
-  findUserByUsername, 
-  findUserById,
+import {
+  findUserByEmail,
+  findUserByUsername,
   findUserByRefreshToken,
-  createUser, 
-  updateUser 
+  createUser,
+  updateUser,
+  findUserByPid,
 } from "@/dbops/user.dbops";
 import { hashPassword, comparePassword } from "@/utils/passwordUtil";
 import { generateUUID } from "@/utils/generate.uuid";
 import { generateTokenPair, verifyRefreshToken } from "@/utils/jwtUtils";
 import { User } from "@/entities/User";
-import { 
-  EmailExistsError, 
+import {
+  EmailExistsError,
   UsernameExistsError,
   InvalidCredentialsError,
   InvalidTokenError,
-  TokenExpiredError 
+  TokenExpiredError,
 } from "@/common/chatResponses";
 import { ErrorCodes } from "@/common/chatResponses/errorCodes";
 import logger from "@/common/logger";
@@ -59,7 +59,9 @@ interface AuthResponse {
  * @param data - Registration data
  * @returns User and tokens
  */
-export const registerUser = async (data: RegisterData): Promise<AuthResponse> => {
+export const registerUser = async (
+  data: RegisterData,
+): Promise<AuthResponse> => {
   try {
     // Check if email already exists
     const existingEmail = await findUserByEmail(data.email);
@@ -182,7 +184,9 @@ export const loginUser = async (data: LoginData): Promise<AuthResponse> => {
  * @param refreshToken - Refresh token
  * @returns New tokens
  */
-export const refreshAccessToken = async (refreshToken: string): Promise<AuthResponse> => {
+export const refreshAccessToken = async (
+  refreshToken: string,
+): Promise<AuthResponse> => {
   try {
     // Verify refresh token
     let decoded;
@@ -196,7 +200,7 @@ export const refreshAccessToken = async (refreshToken: string): Promise<AuthResp
     }
 
     // Find user
-    const user = await findUserById(decoded.user_id);
+    const user = await findUserByPid(decoded.user_pid);
     if (!user || !user.is_active) {
       throw new InvalidTokenError("refresh");
     }
@@ -238,20 +242,16 @@ export const refreshAccessToken = async (refreshToken: string): Promise<AuthResp
 
 /**
  * Logout user
- * @param userId - User ID
+ * @param userId - User PID
  */
-export const logoutUser = async (userId: number): Promise<void> => {
+export const logoutUser = async (userId: string): Promise<void> => {
   try {
-    const user = await findUserById(userId);
+    const user = await findUserByPid(userId);
     if (user) {
-      // Clear refresh token
-      user.refresh_token = undefined;
+      // Clear refresh token - explicitly set to null for database
+      user.refresh_token = null as any;
       await updateUser(user);
     }
-
-    logger.info("[Auth] User logged out", {
-      user_id: userId,
-    });
   } catch (error) {
     logger.error("[Auth] Logout error", {
       user_id: userId,

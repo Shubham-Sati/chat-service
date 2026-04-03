@@ -20,6 +20,7 @@ import {
   isConnected,
 } from "@/db/connection";
 import routes from "@/routes";
+import { requestLogger } from "@/common/middleware/requestLogger.middleware";
 
 export default class App {
   private httpServer: Express = express();
@@ -41,6 +42,9 @@ export default class App {
       bodyParser.urlencoded({ limit: "70mb", extended: true }),
     );
     this.httpServer.use(bodyParser.json({ limit: "70mb" }));
+
+    // API request logging middleware
+    this.httpServer.use(requestLogger);
 
     // Default route (same as zoop-admin-service)
     this.httpServer.get("/", (req: Request, res: Response) => {

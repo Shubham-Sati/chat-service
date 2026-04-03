@@ -40,34 +40,56 @@ export const handleValidationErrors = (
 export const validateRegistration: ValidationChain[] = [
   body("email")
     .trim()
-    .notEmpty()
-    .withMessage("Email is required")
-    .isEmail()
-    .withMessage("Please provide a valid email address")
-    .isLength({ max: 40 })
-    .withMessage("Email must not exceed 40 characters"),
+    .custom((value) => {
+      // Check each validation rule in order and return first failure
+      if (!value || value.length === 0) {
+        throw new Error("Email is required");
+      }
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value)) {
+        throw new Error("Please provide a valid email address");
+      }
+      if (value.length > 40) {
+        throw new Error("Email must not exceed 40 characters");
+      }
+      return true;
+    }),
 
   body("username")
     .trim()
-    .notEmpty()
-    .withMessage("Username is required")
-    .isLength({ min: 3, max: 15 })
-    .withMessage("Username must be between 3 and 15 characters")
-    .matches(/^[a-zA-Z0-9_-]+$/)
-    .withMessage(
-      "Username can only contain letters, numbers, hyphens (-) and underscores (_)",
-    ),
+    .custom((value) => {
+      // Check each validation rule in order and return first failure
+      if (!value || value.length === 0) {
+        throw new Error("Username is required");
+      }
+      if (value.length < 3 || value.length > 15) {
+        throw new Error("Username must be between 3 and 15 characters");
+      }
+      if (!/^[a-zA-Z0-9_-]+$/.test(value)) {
+        throw new Error(
+          "Username can only contain letters, numbers, hyphens (-) and underscores (_)",
+        );
+      }
+      return true;
+    }),
 
   body("password")
     .trim()
-    .notEmpty()
-    .withMessage("Password is required")
-    .isLength({ min: 5 })
-    .withMessage("Password must be at least 5 characters long")
-    .matches(/\d/)
-    .withMessage("Password must contain at least one number")
-    .matches(/[!@#$%^&*(),.?":{}|<>]/)
-    .withMessage("Password must contain at least one special character"),
+    .custom((value) => {
+      // Check each validation rule in order and return first failure
+      if (!value || value.length === 0) {
+        throw new Error("Password is required");
+      }
+      if (value.length < 5) {
+        throw new Error("Password must be at least 5 characters long");
+      }
+      if (!/\d/.test(value)) {
+        throw new Error("Password must contain at least one number");
+      }
+      if (!/[!@#$%^&*(),.?":{}|<>]/.test(value)) {
+        throw new Error("Password must contain at least one special character");
+      }
+      return true;
+    }),
 
   body("full_name")
     .optional()
@@ -82,23 +104,38 @@ export const validateRegistration: ValidationChain[] = [
 export const validateLogin: ValidationChain[] = [
   body("email")
     .trim()
-    .notEmpty()
-    .withMessage("Email is required")
-    .isEmail()
-    .withMessage("Please provide a valid email address")
-    .isLength({ max: 40 })
-    .withMessage("Email must not exceed 40 characters"),
+    .custom((value) => {
+      // Check each validation rule in order and return first failure
+      if (!value || value.length === 0) {
+        throw new Error("Email is required");
+      }
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value)) {
+        throw new Error("Please provide a valid email address");
+      }
+      if (value.length > 40) {
+        throw new Error("Email must not exceed 40 characters");
+      }
+      return true;
+    }),
 
   body("password")
     .trim()
-    .notEmpty()
-    .withMessage("Password is required")
-    .isLength({ min: 5 })
-    .withMessage("Password must be at least 5 characters long")
-    .matches(/\d/)
-    .withMessage("Password must contain at least one number")
-    .matches(/[!@#$%^&*(),.?":{}|<>]/)
-    .withMessage("Password must contain at least one special character"),
+    .custom((value) => {
+      // Check each validation rule in order and return first failure
+      if (!value || value.length === 0) {
+        throw new Error("Password is required");
+      }
+      if (value.length < 5) {
+        throw new Error("Password must be at least 5 characters long");
+      }
+      if (!/\d/.test(value)) {
+        throw new Error("Password must contain at least one number");
+      }
+      if (!/[!@#$%^&*(),.?":{}|<>]/.test(value)) {
+        throw new Error("Password must contain at least one special character");
+      }
+      return true;
+    }),
 ];
 
 /**
@@ -107,12 +144,19 @@ export const validateLogin: ValidationChain[] = [
 export const validateEmail: ValidationChain[] = [
   body("email")
     .trim()
-    .notEmpty()
-    .withMessage("Email is required")
-    .isEmail()
-    .withMessage("Please provide a valid email address")
-    .isLength({ max: 40 })
-    .withMessage("Email must not exceed 40 characters"),
+    .custom((value) => {
+      // Check each validation rule in order and return first failure
+      if (!value || value.length === 0) {
+        throw new Error("Email is required");
+      }
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value)) {
+        throw new Error("Please provide a valid email address");
+      }
+      if (value.length > 40) {
+        throw new Error("Email must not exceed 40 characters");
+      }
+      return true;
+    }),
 ];
 
 /**
@@ -121,21 +165,35 @@ export const validateEmail: ValidationChain[] = [
 export const validatePasswordReset: ValidationChain[] = [
   body("token")
     .trim()
-    .notEmpty()
-    .withMessage("Reset token is required")
-    .isLength({ min: 20 })
-    .withMessage("Invalid reset token"),
+    .custom((value) => {
+      // Check each validation rule in order and return first failure
+      if (!value || value.length === 0) {
+        throw new Error("Reset token is required");
+      }
+      if (value.length < 20) {
+        throw new Error("Invalid reset token");
+      }
+      return true;
+    }),
 
   body("password")
     .trim()
-    .notEmpty()
-    .withMessage("Password is required")
-    .isLength({ min: 5 })
-    .withMessage("Password must be at least 5 characters long")
-    .matches(/\d/)
-    .withMessage("Password must contain at least one number")
-    .matches(/[!@#$%^&*(),.?":{}|<>]/)
-    .withMessage("Password must contain at least one special character"),
+    .custom((value) => {
+      // Check each validation rule in order and return first failure
+      if (!value || value.length === 0) {
+        throw new Error("Password is required");
+      }
+      if (value.length < 5) {
+        throw new Error("Password must be at least 5 characters long");
+      }
+      if (!/\d/.test(value)) {
+        throw new Error("Password must contain at least one number");
+      }
+      if (!/[!@#$%^&*(),.?":{}|<>]/.test(value)) {
+        throw new Error("Password must contain at least one special character");
+      }
+      return true;
+    }),
 ];
 
 // TODO: need to check all the validation below
@@ -181,36 +239,9 @@ export const validatePasswordChange: ValidationChain[] = [
 ];
 
 /**
- * Sanitize and validate request body
- * Generic middleware for basic sanitization
- */
-export const sanitizeInput = (
-  req: Request,
-  _res: Response,
-  next: NextFunction,
-) => {
-  // Remove any fields that shouldn't be set by users
-  const protectedFields = [
-    "user_id",
-    "user_pid",
-    "is_active",
-    "is_deleted",
-    "created_at",
-    "updated_at",
-    "last_seen_at",
-  ];
-
-  protectedFields.forEach((field) => {
-    delete req.body[field];
-  });
-
-  next();
-};
-
-/**
  * Combined validation middleware generator
  * Use this to combine validation rules with error handling
  */
 export const validate = (validations: ValidationChain[]) => {
-  return [sanitizeInput, ...validations, handleValidationErrors];
+  return [...validations, handleValidationErrors];
 };

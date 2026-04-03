@@ -155,10 +155,7 @@ export class BadRequestError extends BaseResponse {
 
 // 401 Unauthorized - Authentication required
 export class UnauthorizedError extends BaseResponse {
-  constructor(
-    message: string = "Unauthorized",
-    code: string = "UNAUTHORIZED",
-  ) {
+  constructor(message: string = "Unauthorized", code: string = "UNAUTHORIZED") {
     super(401, false);
     this.error = {
       code,
@@ -169,10 +166,7 @@ export class UnauthorizedError extends BaseResponse {
 
 // 403 Forbidden - Access denied
 export class ForbiddenError extends BaseResponse {
-  constructor(
-    message: string = "Forbidden",
-    code: string = "FORBIDDEN",
-  ) {
+  constructor(message: string = "Forbidden", code: string = "FORBIDDEN") {
     super(403, false);
     this.error = {
       code,
@@ -265,10 +259,7 @@ export class InternalServerError extends BaseResponse {
 
 // 502 Bad Gateway - Upstream service error
 export class BadGatewayError extends BaseResponse {
-  constructor(
-    message: string = "Bad gateway",
-    code: string = "BAD_GATEWAY",
-  ) {
+  constructor(message: string = "Bad gateway", code: string = "BAD_GATEWAY") {
     super(502, false);
     this.error = {
       code,

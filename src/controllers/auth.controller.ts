@@ -184,7 +184,7 @@ export const logout = async (req: AuthenticatedRequest, res: Response) => {
 
     // Clear refresh token from database if user is authenticated
     if (req.user) {
-      await AuthService.logoutUser(req.user.user_id);
+      await AuthService.logoutUser(req.user.user_pid);
     }
 
     // Send success response

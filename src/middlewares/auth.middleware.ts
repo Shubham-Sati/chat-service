@@ -45,7 +45,7 @@ export const authenticate = async (
 
     if (!authHeader.startsWith("Bearer ")) {
       const error = new UnauthorizedError(
-        "Authorization header must use Bearer scheme",
+        "Authorization header must use Bearer token",
         ErrorCodes.AUTH.TOKEN_INVALID,
       );
       return error.send(res);
@@ -66,13 +66,6 @@ export const authenticate = async (
 
     // Attach user info to request for use in controllers
     req.user = decoded;
-
-    // Log successful authentication (debug level)
-    logger.debug("[Auth] User authenticated", {
-      user_id: decoded.user_id,
-      user_pid: decoded.user_pid,
-      email: decoded.email,
-    });
 
     next();
   } catch (error: any) {

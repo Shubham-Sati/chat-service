@@ -15,7 +15,7 @@ const API_V1 = "/api/v1";
 
 // Mount route modules
 router.use(`${API_V1}/auth`, authRoutes);
-router.use(`${API_V1}/users`, userRoutes);
+router.use(`${API_V1}/user`, userRoutes);
 
 // API status endpoint
 router.get(`${API_V1}/status`, (_req, res) => {
