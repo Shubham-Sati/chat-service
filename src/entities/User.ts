@@ -1,7 +1,7 @@
 /**
  * User Entity - TypeORM entity for users table
  * Based on schema from db-migration and TODO.md specifications
- * 
+ *
  * @author - Chat Service
  */
 
@@ -77,7 +77,12 @@ export class User {
 
   // Helper method to exclude sensitive data when returning user
   toJSON() {
-    const { password_hash, refresh_token, is_deleted, ...userWithoutSensitive } = this;
+    const {
+      password_hash,
+      refresh_token,
+      is_deleted,
+      ...userWithoutSensitive
+    } = this;
     return userWithoutSensitive;
   }
 }

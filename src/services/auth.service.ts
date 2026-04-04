@@ -26,6 +26,8 @@ import {
 } from "@/common/chatResponses";
 import { ErrorCodes } from "@/common/chatResponses/errorCodes";
 import logger from "@/common/logger";
+import { generateSecureToken } from "@/utils/tokenUtil";
+import { getRedisClient, isRedisConnected } from "@/config/redis";
 
 /**
  * Registration data interface
@@ -255,6 +257,138 @@ export const logoutUser = async (userId: string): Promise<void> => {
   } catch (error) {
     logger.error("[Auth] Logout error", {
       user_id: userId,
+      error: (error as Error).message,
+    });
+    throw error;
+  }
+};
+
+/**
+ * Request password reset
+ * @param email - User email
+ * @returns Reset token (in dev) or success message
+ */
+export const requestPasswordReset = async (
+  email: string,
+): Promise<{
+  message: string;
+  resetToken?: string;
+}> => {
+  try {
+    // Check if Redis is available
+    if (!isRedisConnected()) {
+      throw new Error("Password reset service is temporarily unavailable");
+    }
+
+    // Find user by email
+    const user = await findUserByEmail(email);
+
+    // Don't reveal if email exists or not for security
+    const successMessage =
+      "Password reset link has been sent to your registered mail";
+
+    if (!user || user.is_deleted) {
+      // Return success message even if user doesn't exist (security)
+      logger.info("[Auth] Password reset requested for non-existent email", {
+        email,
+      });
+      return { message: successMessage };
+    }
+
+    // Generate secure reset token
+    const resetToken = generateSecureToken();
+
+    // Store token in Redis with 15 minute expiry
+    const redis = getRedisClient();
+    const resetKey = `password:reset:${resetToken}`;
+    // redis.setex(key, seconds, value)
+    await redis.setex(resetKey, 900, user.user_pid); // 900 seconds = 15 minutes
+
+    // Also track rate limiting
+    const rateLimitKey = `password:reset:rate:${email}`;
+    const attempts = await redis.incr(rateLimitKey);
+    if (attempts === 1) {
+      await redis.expire(rateLimitKey, 3600); // 1 hour expiry for rate limit
+    }
+
+    // Check rate limit (3 requests per hour)
+    if (attempts > 3) {
+      logger.warn("[Auth] Password reset rate limit exceeded", {
+        email,
+        attempts,
+      });
+      throw new Error(
+        "Too many password reset requests. Please try again later",
+      );
+    }
+
+    // In production, send email here
+    if (process.env.NODE_ENV === "production") {
+      // await emailService.sendPasswordResetEmail(user.email, resetToken);
+    }
+
+    // In development, return the token directly (remove in production!)
+    if (process.env.NODE_ENV !== "production") {
+      return {
+        message: successMessage,
+        resetToken, // Only return in dev/test environments
+      };
+    }
+
+    return { message: successMessage };
+  } catch (error) {
+    logger.error("[Auth] Password reset request failed", {
+      email,
+      error: (error as Error).message,
+    });
+    throw error;
+  }
+};
+
+/**
+ * Verify reset token and update password
+ * @param token - Reset token
+ * @param newPassword - New password
+ */
+export const resetPassword = async (
+  token: string,
+  newPassword: string,
+): Promise<void> => {
+  try {
+    // Check if Redis is available
+    if (!isRedisConnected()) {
+      throw new Error("Password reset service is temporarily unavailable");
+    }
+
+    const redis = getRedisClient();
+    const resetKey = `password:reset:${token}`;
+
+    // Get user ID from Redis
+    const userPid = await redis.get(resetKey);
+
+    if (!userPid) {
+      throw new Error("Invalid or expired reset token");
+    }
+
+    // Find user
+    const user = await findUserByPid(userPid);
+    if (!user || user.is_deleted) {
+      throw new Error("User not found");
+    }
+
+    // Hash new password
+    const hashedPassword = await hashPassword(newPassword);
+    user.password_hash = hashedPassword;
+    await updateUser(user);
+
+    // Delete the reset token from Redis
+    await redis.del(resetKey);
+
+    // Clear any failed login attempts
+    const loginFailKey = `login:failed:${user.email}`;
+    await redis.del(loginFailKey);
+  } catch (error) {
+    logger.error("[Auth] Password reset failed", {
       error: (error as Error).message,
     });
     throw error;

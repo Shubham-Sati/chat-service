@@ -218,17 +218,56 @@ export const verifyEmail = async (_req: Request, res: Response) => {
 
 /**
  * Request password reset
- * POST /api/v1/auth/reset-password
- * TODO: Implement password reset
+ * POST /api/v1/auth/forgot-password
  */
-export const resetPassword = async (_req: Request, res: Response) => {
+export const forgotPassword = async (req: Request, res: Response) => {
   try {
-    const error = new BadRequestError(
-      "Password reset not implemented yet",
-      "NOT_IMPLEMENTED",
+    const { email } = req?.body || "";
+
+    if (!email) {
+      const error = new BadRequestError("Email is required", "EMAIL_REQUIRED");
+      return error.send(res);
+    }
+
+    const result = await AuthService.requestPasswordReset(email);
+
+    const response = new OkResponse(
+      result,
+      "Password reset instructions sent successfully",
     );
-    return error.send(res);
+    return response.send(res);
   } catch (error: any) {
+    logger.error("[Auth] Forgot password failed", {
+      error: error.message,
+    });
+    return sendError(res, error);
+  }
+};
+
+/**
+ * Reset password with token
+ * POST /api/v1/auth/reset-password
+ */
+export const resetPassword = async (req: Request, res: Response) => {
+  try {
+    const { token, newPassword } = req.body;
+
+    if (!token || !newPassword) {
+      const error = new BadRequestError(
+        "Token and new password are required",
+        "MISSING_FIELDS",
+      );
+      return error.send(res);
+    }
+
+    await AuthService.resetPassword(token, newPassword);
+
+    const response = new OkResponse(null, "Password reset successful");
+    return response.send(res);
+  } catch (error: any) {
+    logger.error("[Auth] Password reset failed", {
+      error: error.message,
+    });
     return sendError(res, error);
   }
 };

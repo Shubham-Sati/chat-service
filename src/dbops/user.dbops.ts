@@ -23,11 +23,6 @@ export const findUserByUsername = async (
   return userRepository.findOne({ where: { username, is_deleted: false } });
 };
 
-// export const findUserById = async (user_id: number): Promise<User | null> => {
-//   const userRepository = getUserRepository();
-//   return userRepository.findOne({ where: { user_id, is_deleted: false } });
-// };
-
 export const findUserByPid = async (user_pid: string): Promise<User | null> => {
   if (!user_pid) {
     return null;

@@ -4,6 +4,3 @@ export const generateUUID = (prefix: string) => {
   const id = uuidv4().replace(/[-_]/g, ""); // remove - and _
   return `${prefix}_${id}`;
 };
-
-
-

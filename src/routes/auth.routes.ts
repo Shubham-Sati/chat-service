@@ -11,6 +11,8 @@ import {
   validate,
   validateRegistration,
   validateLogin,
+  validateForgotPassword,
+  validatePasswordReset,
 } from "@/middlewares/validation.middleware";
 
 const router = Router();
@@ -35,8 +37,19 @@ router.post("/refresh", AuthController.refreshToken);
 // POST /api/v1/auth/verify-email - Verify email address
 router.post("/verify-email", AuthController.verifyEmail);
 
-// POST /api/v1/auth/reset-password - Request password reset
-router.post("/reset-password", AuthController.resetPassword);
+// POST /api/v1/auth/forgot-password - Request password reset
+router.post(
+  "/forgot-password",
+  validate(validateForgotPassword),
+  AuthController.forgotPassword,
+);
+
+// POST /api/v1/auth/reset-password - Reset password with token
+router.post(
+  "/reset-password",
+  validate(validatePasswordReset),
+  AuthController.resetPassword,
+);
 
 /**
  * Protected routes (authentication required)

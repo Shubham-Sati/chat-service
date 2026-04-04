@@ -160,28 +160,55 @@ export const validateEmail: ValidationChain[] = [
 ];
 
 /**
- * Password reset validation
+ * Profile update validation
  */
-export const validatePasswordReset: ValidationChain[] = [
-  body("token")
+export const validateProfileUpdate: ValidationChain[] = [
+  body("full_name")
+    .optional()
+    .trim()
+    .isLength({ min: 1, max: 100 })
+    .withMessage("Full name must be between 1 and 100 characters"),
+
+  body("avatar_url")
+    .optional()
+    .trim()
+    .isURL()
+    .withMessage("Please provide a valid URL for avatar"),
+
+  body("metadata")
+    .optional()
+    .isObject()
+    .withMessage("Metadata must be a valid JSON object"),
+];
+
+/**
+ * Forgot password validation
+ */
+export const validateForgotPassword: ValidationChain[] = [
+  body("email")
     .trim()
     .custom((value) => {
-      // Check each validation rule in order and return first failure
       if (!value || value.length === 0) {
-        throw new Error("Reset token is required");
+        throw new Error("Email is required");
       }
-      if (value.length < 20) {
-        throw new Error("Invalid reset token");
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value)) {
+        throw new Error("Please provide a valid email address");
       }
       return true;
     }),
+];
 
-  body("password")
+/**
+ * Password reset validation
+ */
+export const validatePasswordReset: ValidationChain[] = [
+  body("token").trim().notEmpty().withMessage("Reset token is required"),
+
+  body("newPassword")
     .trim()
     .custom((value) => {
-      // Check each validation rule in order and return first failure
       if (!value || value.length === 0) {
-        throw new Error("Password is required");
+        throw new Error("New password is required");
       }
       if (value.length < 5) {
         throw new Error("Password must be at least 5 characters long");
@@ -196,30 +223,7 @@ export const validatePasswordReset: ValidationChain[] = [
     }),
 ];
 
-// TODO: need to check all the validation below
-
-/**
- * Profile update validation
- */
-export const validateProfileUpdate: ValidationChain[] = [
-  body("full_name")
-    .optional()
-    .trim()
-    .isLength({ min: 1, max: 100 })
-    .withMessage("Full name must be between 1 and 100 characters")
-    .escape(),
-
-  body("avatar_url")
-    .optional()
-    .trim()
-    .isURL()
-    .withMessage("Please provide a valid URL for avatar"),
-
-  body("metadata")
-    .optional()
-    .isObject()
-    .withMessage("Metadata must be a valid JSON object"),
-];
+// TODO: check all thing below this
 
 /**
  * Password change validation
