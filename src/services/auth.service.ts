@@ -23,6 +23,7 @@ import {
   InvalidCredentialsError,
   InvalidTokenError,
   TokenExpiredError,
+  TooManyRequestsError,
 } from "@/common/chatResponses";
 import { ErrorCodes } from "@/common/chatResponses/errorCodes";
 import logger from "@/common/logger";
@@ -300,12 +301,12 @@ export const requestPasswordReset = async (
 
     // Store token in Redis with 15 minute expiry
     const redis = getRedisClient();
-    const resetKey = `password:reset:${resetToken}`;
+    const resetKey = `password-reset-token:${resetToken}`;
     // redis.setex(key, seconds, value)
     await redis.setex(resetKey, 900, user.user_pid); // 900 seconds = 15 minutes
 
     // Also track rate limiting
-    const rateLimitKey = `password:reset:rate:${email}`;
+    const rateLimitKey = `password-reset-rate:${email}`;
     const attempts = await redis.incr(rateLimitKey);
     if (attempts === 1) {
       await redis.expire(rateLimitKey, 3600); // 1 hour expiry for rate limit
@@ -317,8 +318,9 @@ export const requestPasswordReset = async (
         email,
         attempts,
       });
-      throw new Error(
+      throw new TooManyRequestsError(
         "Too many password reset requests. Please try again later",
+        "PASSWORD_RESET_RATE_LIMIT",
       );
     }
 
@@ -361,7 +363,7 @@ export const resetPassword = async (
     }
 
     const redis = getRedisClient();
-    const resetKey = `password:reset:${token}`;
+    const resetKey = `password-reset-token:${token}`;
 
     // Get user ID from Redis
     const userPid = await redis.get(resetKey);
@@ -384,8 +386,12 @@ export const resetPassword = async (
     // Delete the reset token from Redis
     await redis.del(resetKey);
 
+    // Clear the rate limit for password reset
+    const rateLimitKey = `password-reset-rate:${user.email}`;
+    await redis.del(rateLimitKey);
+
     // Clear any failed login attempts
-    const loginFailKey = `login:failed:${user.email}`;
+    const loginFailKey = `login-failed:${user.email}`;
     await redis.del(loginFailKey);
   } catch (error) {
     logger.error("[Auth] Password reset failed", {

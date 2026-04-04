@@ -122,6 +122,7 @@ curl -X POST http://localhost:3000/api/v1/auth/forgot-password \
 - In production, reset token is not returned in response
 - In development, token is returned for testing purposes
 - Rate limited to 3 requests per email per hour
+- Redis keys: `password-reset-token:{token}` and `password-reset-rate:{email}`
 
 ### 7. Reset Password
 ```bash

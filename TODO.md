@@ -173,7 +173,7 @@ src/
 1. User requests password reset with email
 2. Verify email exists in database
 3. Generate secure reset token (UUID or crypto.randomBytes)
-4. Store token in Redis with 15min expiry: `reset:token:{token}` → `{user_email}`
+4. Store token in Redis with 15min expiry: `password-reset-token:{token}` → `{user_pid}`
 5. Send reset link via email
 6. User clicks link with token
 7. Validate token exists and not expired
@@ -196,16 +196,16 @@ src/
 
 **Failed Login Attempts:**
 
-- Store failed login attempts per user in Redis with key: `login:failed:{user_email}`
+- Store failed login attempts per user in Redis with key: `login-failed:{user_email}`
 - After 3 failed attempts, block user for 10 minutes
 - Redis key expiry: 10 minutes after 3rd failed attempt
 - Clear failed attempts on successful login
 
 **Password Reset Protection:**
 
-- Store failed old password attempts with key: `reset:failed:{user_email}`
-- After 3 failed old password verifications, block user for 3 hours
-- Redis key expiry: 3 hours after 3rd failed attempt
+- Store password reset rate limiting with key: `password-reset-rate:{user_email}`
+- After 3 reset requests, block further requests for 1 hour
+- Redis key expiry: 1 hour after first request
 - Track attempts separately from login attempts
 
 **General Rate Limits:**
