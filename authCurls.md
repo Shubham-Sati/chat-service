@@ -95,20 +95,62 @@ curl -X POST http://localhost:3000/api/v1/auth/verify-email \
 
 **Returns**: `400 Bad Request - "Email verification not implemented yet"`
 
-### 6. Reset Password (Stub - Not Implemented)
+### 6. Forgot Password
 ```bash
-curl -X POST http://localhost:3000/api/v1/auth/reset-password \
+curl -X POST http://localhost:3000/api/v1/auth/forgot-password \
   -H "Content-Type: application/json" \
   -d '{
     "email": "john@example.com"
   }'
 ```
 
-**Returns**: `400 Bad Request - "Password reset not implemented yet"`
+**Response Example (Success):**
+```json
+{
+  "statusCode": 200,
+  "success": true,
+  "data": {
+    "message": "Password reset link has been sent to your registered mail",
+    "resetToken": "secure-token-here"  // Only in development mode
+  },
+  "message": "Password reset instructions sent successfully"
+}
+```
+
+**Note**: 
+- Requires Redis to be running
+- In production, reset token is not returned in response
+- In development, token is returned for testing purposes
+- Rate limited to 3 requests per email per hour
+
+### 7. Reset Password
+```bash
+curl -X POST http://localhost:3000/api/v1/auth/reset-password \
+  -H "Content-Type: application/json" \
+  -d '{
+    "token": "reset-token-from-email",
+    "newPassword": "NewPass123!"
+  }'
+```
+
+**Response Example (Success):**
+```json
+{
+  "statusCode": 200,
+  "success": true,
+  "data": null,
+  "message": "Password reset successful"
+}
+```
+
+**Password Requirements:**
+- Minimum 5 characters
+- At least 1 number
+- At least 1 special character (!@#$%^&*(),.?":{}|<>)
 
 ## 👤 User Management Endpoints
 
-### 7. Get Current User Profile
+### 8. Get Current User Profile
 ```bash
 curl -X GET http://localhost:3000/api/v1/users/profile \
   -H "Authorization: Bearer YOUR_ACCESS_TOKEN"
@@ -133,7 +175,7 @@ curl -X GET http://localhost:3000/api/v1/users/profile \
 }
 ```
 
-### 8. Update User Profile
+### 9. Update User Profile
 ```bash
 curl -X PUT http://localhost:3000/api/v1/users/profile \
   -H "Content-Type: application/json" \
@@ -150,7 +192,7 @@ curl -X PUT http://localhost:3000/api/v1/users/profile \
 - `avatar_url` (valid URL)
 - `metadata` (JSON object)
 
-### 9. Delete User Account (Soft Delete)
+### 10. Delete User Account (Soft Delete)
 ```bash
 curl -X DELETE http://localhost:3000/api/v1/users/account \
   -H "Authorization: Bearer YOUR_ACCESS_TOKEN" \
@@ -159,7 +201,7 @@ curl -X DELETE http://localhost:3000/api/v1/users/account \
 
 **Note**: Sets `is_deleted=true` and `is_active=false`
 
-### 10. Get User by ID (Public Info)
+### 11. Get User by ID (Public Info)
 ```bash
 curl -X GET http://localhost:3000/api/v1/users/123 \
   -H "Authorization: Bearer YOUR_ACCESS_TOKEN"
@@ -169,7 +211,7 @@ curl -X GET http://localhost:3000/api/v1/users/123 \
 
 ## 🔧 System Endpoints
 
-### 11. Health Check
+### 12. Health Check
 ```bash
 curl -X GET http://localhost:3000/health
 ```
@@ -187,14 +229,14 @@ curl -X GET http://localhost:3000/health
 }
 ```
 
-### 12. API Status
+### 13. API Status
 ```bash
 curl -X GET http://localhost:3000/api/v1/status
 ```
 
 **Returns**: List of all available endpoints
 
-### 13. Basic Service Check
+### 14. Basic Service Check
 ```bash
 curl -X GET http://localhost:3000/
 ```
@@ -253,6 +295,19 @@ curl -X GET http://localhost:3000/api/v1/users/1 \
 curl -X POST http://localhost:3000/api/v1/auth/logout \
   -H "Authorization: Bearer $ACCESS_TOKEN" \
   -b cookies.txt
+
+# Step 9: Forgot Password (requires Redis)
+curl -X POST http://localhost:3000/api/v1/auth/forgot-password \
+  -H "Content-Type: application/json" \
+  -d '{"email": "test@example.com"}'
+
+# Step 10: Reset Password (use token from step 9 if in dev mode)
+curl -X POST http://localhost:3000/api/v1/auth/reset-password \
+  -H "Content-Type: application/json" \
+  -d '{
+    "token": "reset-token-here",
+    "newPassword": "NewTest123!"
+  }'
 ```
 
 ## 🛠 Helper Commands
@@ -298,12 +353,15 @@ http GET localhost:3000/api/v1/users/profile \
 1. **Access Token**: Replace `YOUR_ACCESS_TOKEN` with actual token from login response
 2. **Cookies**: Use `-c cookies.txt` to save cookies, `-b cookies.txt` to send cookies
 3. **Server**: Ensure server is running (`npm run dev`) on port 3000
-4. **Password Requirements**: Minimum 5 characters, 1 number, 1 special character
-5. **Token Expiry**: 
+4. **Redis**: Password reset functionality requires Redis running locally (`redis-server`)
+5. **Password Requirements**: Minimum 5 characters, 1 number, 1 special character
+6. **Token Expiry**: 
    - Access token: 15 minutes
    - Refresh token: 7 days
-6. **Soft Delete**: Deleted users have `is_deleted=true` but remain in database
-7. **Validation Errors**: Return 400 with detailed validation messages
+   - Reset token: 15 minutes (stored in Redis)
+7. **Soft Delete**: Deleted users have `is_deleted=true` but remain in database
+8. **Validation Errors**: Return 400 with detailed validation messages
+9. **Rate Limiting**: Password reset limited to 3 requests per email per hour
 
 ## 🔒 Authentication Flow
 
