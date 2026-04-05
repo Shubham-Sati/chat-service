@@ -200,18 +200,57 @@ export const logout = async (req: AuthenticatedRequest, res: Response) => {
 };
 
 /**
+ * Send email verification
+ * POST /api/v1/auth/send-verification
+ */
+export const sendVerification = async (req: Request, res: Response) => {
+  try {
+    const { email } = req?.body || "";
+
+    if (!email) {
+      const error = new BadRequestError(
+        "Email address is required",
+        "MISSING_EMAIL",
+      );
+      return error.send(res);
+    }
+
+    const result = await AuthService.sendEmailVerification(email);
+
+    const response = new OkResponse(result, result.message);
+    return response.send(res);
+  } catch (error: any) {
+    logger.error("[Auth] Send verification failed", {
+      error: error.message,
+    });
+    return sendError(res, error);
+  }
+};
+
+/**
  * Verify email address
  * POST /api/v1/auth/verify-email
- * TODO: Implement email verification
  */
-export const verifyEmail = async (_req: Request, res: Response) => {
+export const verifyEmail = async (req: Request, res: Response) => {
   try {
-    const error = new BadRequestError(
-      "Email verification not implemented yet",
-      "NOT_IMPLEMENTED",
-    );
-    return error.send(res);
+    const { token } = req.body;
+
+    if (!token) {
+      const error = new BadRequestError(
+        "Verification token is required",
+        "MISSING_TOKEN",
+      );
+      return error.send(res);
+    }
+
+    await AuthService.verifyEmailToken(token);
+
+    const response = new OkResponse(null, "Email verified successfully");
+    return response.send(res);
   } catch (error: any) {
+    logger.error("[Auth] Email verification failed", {
+      error: error.message,
+    });
     return sendError(res, error);
   }
 };

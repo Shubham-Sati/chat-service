@@ -1,6 +1,49 @@
 # Chat Service - TODO List
 
-## Current Phase: Phase 3 - Authentication & API Development
+## Current Phase: Phase 3c - Email Service Implementation
+
+### Email Service Architecture (Production-Level)
+
+#### Folder Structure:
+
+```
+src/
+├── clients/                    # External service integrations
+│   ├── email/                 # Email service
+│   │   ├── maileroo.client.ts # Maileroo implementation
+│   │   ├── email.interface.ts # Email interfaces
+│   │   └── email.service.ts   # Email service abstraction
+│   ├── analytics/             # Future: Analytics service
+│   └── notification/          # Future: Push notifications
+├── templates/                  # Email templates
+│   ├── password-reset.ts
+│   ├── email-verification.ts
+│   └── welcome.ts
+└── constants/                  # Email constants
+    └── email.constants.ts
+```
+
+#### Implementation Plan:
+
+1. **Maileroo Integration**:
+   - API key configuration (3,000 emails/month FREE)
+   - Template management
+   - Batch sending capability
+   - Error handling and retry logic
+
+2. **Email Service Features**:
+   - Queue-based sending (Redis)
+   - Template rendering
+   - Multi-language support
+   - Tracking (open rates, clicks)
+   - Unsubscribe management
+
+3. **Email Types**:
+   - Password reset
+   - Email verification
+   - Welcome email
+   - Account deletion confirmation
+   - Security alerts
 
 ### Phase 3: Authentication & API Development - Implementation Details
 
@@ -214,7 +257,6 @@ src/
 - Registration: 3 accounts per IP per hour
 - Password reset request: 3 requests per email per hour
 
-
 **Additional Security:**
 
 - CSRF protection for state-changing operations
@@ -297,25 +339,32 @@ LOCKOUT_DURATION=15m
 - [x] Add refresh token rotation
 - [x] Implement token blacklisting (optional)
 
-#### Phase 3c - User Management ✅
+#### Phase 3c - User Management 🔄 IN PROGRESS
 
 - [x] Create profile retrieval endpoint
 - [x] Implement profile update functionality
-- [ ] Add password reset flow (stub created - needs implementation)
-- [ ] Build email verification system (stub created - needs implementation)
+- [x] Add password reset flow (fully implemented with Redis tokens)
+- [ ] Build email verification system (IN PROGRESS - implementing SendGrid)
+  - [ ] Create client folder for microservices integration
+  - [ ] Implement SendGrid email service class
+  - [ ] Create email templates (password reset, verification, welcome)
+  - [ ] Add email queue for reliability
+  - [ ] Implement retry logic for failed emails
 - [x] Implement account deletion
 
 #### Phase 3d - Security ⏳
 
-- [ ] Add rate limiting middleware
+- [x] Add rate limiting for password reset (Redis-based, 3 per hour)
+- [ ] Add general rate limiting middleware
 - [ ] Implement account lockout mechanism
 - [ ] Add CSRF protection
-- [ ] Configure security headers
-- [ ] Add input sanitization
+- [x] Configure security headers (Helmet.js)
+- [x] Add input sanitization (express-validator)
 
 #### Phase 3e - Analytics Integration with Kafka ⏳
 
 **Kafka Setup:**
+
 - [ ] Install Kafka dependencies (kafkajs)
 - [ ] Create Kafka producer configuration
 - [ ] Set up Kafka connection with error handling
@@ -325,17 +374,20 @@ LOCKOUT_DURATION=15m
 **Analytics Events to Track:**
 
 **Authentication Events:**
+
 - [ ] `user.login.attempt` - Login attempt initiated
 - [ ] `user.login.success` - Successful login
 - [ ] `user.login.failed` - Failed login with reason (wrong password, user not found, account locked)
 - [ ] `user.logout` - User logged out
 
 **Registration Events:**
+
 - [ ] `user.registration.attempt` - Registration attempt initiated
 - [ ] `user.registration.success` - Account created successfully
 - [ ] `user.registration.failed` - Failed registration with reason (email exists, validation error)
 
 **Password Management Events:**
+
 - [ ] `user.password.reset.request` - Password reset requested
 - [ ] `user.password.reset.token.generated` - Reset token created
 - [ ] `user.password.reset.success` - Password successfully reset
@@ -344,18 +396,21 @@ LOCKOUT_DURATION=15m
 - [ ] `user.password.change.failed` - Failed password change (wrong old password)
 
 **Token Events:**
+
 - [ ] `user.token.refresh` - Access token refreshed
 - [ ] `user.token.refresh.failed` - Failed token refresh
 - [ ] `user.token.expired` - Token expiration detected
 - [ ] `user.token.revoked` - Token manually revoked
 
 **Security Events:**
+
 - [ ] `security.rate_limit.exceeded` - Rate limit triggered with details
 - [ ] `security.account.locked` - Account locked due to failed attempts
 - [ ] `security.account.unlocked` - Account unlocked (manual or timeout)
 - [ ] `security.suspicious.activity` - Unusual login pattern detected
 
 **Event Payload Structure:**
+
 ```typescript
 {
   event_type: string,
@@ -378,6 +433,7 @@ LOCKOUT_DURATION=15m
 ```
 
 **Implementation Tasks:**
+
 - [ ] Create event publisher service (`src/services/analytics.service.ts`)
 - [ ] Add event publishing to auth endpoints
 - [ ] Implement async event publishing (non-blocking)
@@ -456,6 +512,7 @@ LOCKOUT_DURATION=15m
 ### Phase 3: Authentication & API Development ✅ (Core Implementation Complete)
 
 #### Phase 3a - Core Auth ✅
+
 - [x] All dependencies installed and configured
 - [x] User entity with proper TypeORM decorators
 - [x] Complete user database operations (CRUD)
@@ -465,6 +522,7 @@ LOCKOUT_DURATION=15m
 - [x] Login endpoint with credential verification and security
 
 #### Phase 3b - Token Management ✅
+
 - [x] Complete refresh token flow implementation
 - [x] Secure logout with token cleanup
 - [x] Authentication middleware with JWT verification
@@ -472,14 +530,16 @@ LOCKOUT_DURATION=15m
 - [x] Token storage in httpOnly cookies
 
 #### Phase 3c - User Management ✅
+
 - [x] Profile retrieval with proper authentication
 - [x] Profile update with validation middleware
 - [x] Account soft deletion functionality
 - [x] Public user info endpoint
-- [x] Password reset flow (stub created for future implementation)
-- [x] Email verification system (stub created for future implementation)
+- [x] Password reset flow (fully implemented with Redis)
+- [x] Email verification system (stub created - needs email service)
 
 #### Additional Implementations Completed:
+
 - [x] Centralized response handling system (chatResponses)
 - [x] Error codes constants for consistent error messaging
 - [x] Comprehensive validation middleware
@@ -488,8 +548,12 @@ LOCKOUT_DURATION=15m
 - [x] Security best practices (httpOnly cookies, password hashing, input validation)
 - [x] Structured logging for debugging and monitoring
 - [x] API endpoint documentation in route comments
+- [x] Password reset with Redis tokens and rate limiting
+- [x] Proper error responses (429 for rate limits)
+- [x] Redis key structure optimization (flat structure)
+- [x] Validation middleware for all auth endpoints
 
-**Status**: Core authentication system is production-ready. Email verification and password reset flows have placeholder implementations ready for future development.
+**Status**: Core authentication system is production-ready. Password reset is fully functional with Redis. Email verification has placeholder implementation (needs email service integration).
 
 ---
 
@@ -504,5 +568,5 @@ LOCKOUT_DURATION=15m
 
 ---
 
-**Last Updated**: April 2024
+**Last Updated**: April 2026
 **Current Status**: Phase 3 Complete - Ready for Phase 4 (Core Chat Features)

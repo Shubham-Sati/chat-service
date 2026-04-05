@@ -29,6 +29,7 @@ import { ErrorCodes } from "@/common/chatResponses/errorCodes";
 import logger from "@/common/logger";
 import { generateSecureToken } from "@/utils/tokenUtil";
 import { getRedisClient, isRedisConnected } from "@/config/redis";
+import { emailService } from "@/clients/email/email.service";
 
 /**
  * Registration data interface
@@ -324,9 +325,20 @@ export const requestPasswordReset = async (
       );
     }
 
-    // In production, send email here
+    // Send password reset email
     if (process.env.NODE_ENV === "production") {
-      // await emailService.sendPasswordResetEmail(user.email, resetToken);
+      try {
+        const resetLink = `${process.env.FRONTEND_URL || "http://localhost:3000"}/reset-password?token=${resetToken}`;
+
+        await emailService.sendPasswordResetEmail(user.email, resetLink);
+      } catch (emailError) {
+        logger.error("[Auth] Failed to send password reset email", {
+          email: user.email,
+          error: (emailError as Error).message,
+        });
+
+        // Continue execution - don't fail the request if email fails
+      }
     }
 
     // In development, return the token directly (remove in production!)
@@ -395,6 +407,114 @@ export const resetPassword = async (
     await redis.del(loginFailKey);
   } catch (error) {
     logger.error("[Auth] Password reset failed", {
+      error: (error as Error).message,
+    });
+    throw error;
+  }
+};
+
+/**
+ * Send email verification
+ * @param email - User email
+ * @returns Success message and verification token (dev only)
+ */
+export const sendEmailVerification = async (
+  email: string,
+): Promise<{ message: string; verificationToken?: string }> => {
+  try {
+    if (!isRedisConnected()) {
+      throw new Error("Email verification service is temporarily unavailable");
+    }
+
+    const user = await findUserByEmail(email);
+    if (!user || user.is_deleted) {
+      throw new Error("User not found");
+    }
+
+    if (user.is_verified) {
+      throw new Error("Email is already verified");
+    }
+
+    // Generate verification token
+    const verificationToken = generateSecureToken();
+
+    // Store token in Redis with 24 hour expiry
+    const redis = getRedisClient();
+    const verificationKey = `email-verification-token:${verificationToken}`;
+    await redis.setex(verificationKey, 86400, user.user_pid); // 24 hours
+
+    // Send verification email
+    if (process.env.NODE_ENV === "production") {
+      try {
+        const verificationLink = `${process.env.FRONTEND_URL || "http://localhost:3000"}/verify-email?token=${verificationToken}`;
+        await emailService.sendVerificationEmail(user.email, verificationLink);
+      } catch (emailError) {
+        logger.error("[Auth] Failed to send verification email", {
+          email: user.email,
+          error: (emailError as Error).message,
+        });
+      }
+    }
+
+    const successMessage = "Verification email sent successfully";
+
+    // In development, return the token
+    if (process.env.NODE_ENV !== "production") {
+      return {
+        message: successMessage,
+        verificationToken,
+      };
+    }
+
+    return { message: successMessage };
+  } catch (error) {
+    logger.error("[Auth] Email verification send failed", {
+      email,
+      error: (error as Error).message,
+    });
+    throw error;
+  }
+};
+
+/**
+ * Verify email with token
+ * @param token - Verification token
+ */
+export const verifyEmailToken = async (token: string): Promise<void> => {
+  try {
+    if (!isRedisConnected()) {
+      throw new Error("Email verification service is temporarily unavailable");
+    }
+
+    const redis = getRedisClient();
+    const verificationKey = `email-verification-token:${token}`;
+
+    // Get user PID from Redis
+    const userPid = await redis.get(verificationKey);
+    if (!userPid) {
+      throw new Error("Invalid or expired verification token");
+    }
+
+    // Find user and update verification status
+    const user = await findUserByPid(userPid);
+    if (!user || user.is_deleted) {
+      throw new Error("User not found");
+    }
+
+    // Update user verification status in database
+    user.is_verified = true;
+    await updateUser(user);
+
+    // Delete the verification token from Redis
+    await redis.del(verificationKey);
+
+    logger.info("[Auth] Email verified successfully", {
+      user_id: user.user_id,
+      email: user.email,
+    });
+  } catch (error) {
+    logger.error("[Auth] Email verification failed", {
+      token,
       error: (error as Error).message,
     });
     throw error;

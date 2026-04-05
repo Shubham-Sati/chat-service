@@ -1,6 +1,7 @@
 # Chat Service API Testing Guide
 
 ## Base Configuration
+
 - **Base URL**: `http://localhost:3000`
 - **Port**: 3000 (configurable in .env)
 - **Authentication**: JWT (Bearer token + httpOnly cookies)
@@ -8,18 +9,20 @@
 ## 📋 Authentication Endpoints
 
 ### 1. Register User
+
 ```bash
 curl -X POST http://localhost:3000/api/v1/auth/register \
   -H "Content-Type: application/json" \
   -d '{
     "email": "john@example.com",
-    "username": "johndoe", 
+    "username": "johndoe",
     "password": "MyPass123!",
     "full_name": "John Doe"
   }'
 ```
 
 **Response Example:**
+
 ```json
 {
   "statusCode": 201,
@@ -39,6 +42,7 @@ curl -X POST http://localhost:3000/api/v1/auth/register \
 ```
 
 ### 2. Login User
+
 ```bash
 curl -X POST http://localhost:3000/api/v1/auth/login \
   -H "Content-Type: application/json" \
@@ -50,6 +54,7 @@ curl -X POST http://localhost:3000/api/v1/auth/login \
 ```
 
 **Response Example:**
+
 ```json
 {
   "statusCode": 200,
@@ -68,6 +73,7 @@ curl -X POST http://localhost:3000/api/v1/auth/login \
 ```
 
 ### 3. Refresh Token
+
 ```bash
 curl -X POST http://localhost:3000/api/v1/auth/refresh \
   -H "Content-Type: application/json" \
@@ -78,24 +84,74 @@ curl -X POST http://localhost:3000/api/v1/auth/refresh \
 **Note**: Requires refresh token in cookies from login
 
 ### 4. Logout User
+
 ```bash
 curl -X POST http://localhost:3000/api/v1/auth/logout \
   -H "Authorization: Bearer YOUR_ACCESS_TOKEN" \
   -b cookies.txt
 ```
 
-### 5. Verify Email (Stub - Not Implemented)
+### 5. Send Email Verification
+
+```bash
+curl -X POST http://localhost:3000/api/v1/auth/send-verification \
+  -H "Content-Type: application/json" \
+  -d '{
+    "email": "john@example.com"
+  }'
+```
+
+**Response Example (Success):**
+
+```json
+{
+  "statusCode": 200,
+  "success": true,
+  "data": {
+    "message": "Verification email sent successfully",
+    "verificationToken": "secure-verification-token-here" // Only in development mode
+  },
+  "message": "Verification email sent successfully"
+}
+```
+
+**Note**:
+
+- Requires Redis to be running
+- In production, verification token is not returned in response
+- In development, token is returned for testing purposes
+- Redis keys: `email-verification-token:{token}`
+- Token expires in 24 hours
+
+### 6. Verify Email
+
 ```bash
 curl -X POST http://localhost:3000/api/v1/auth/verify-email \
   -H "Content-Type: application/json" \
   -d '{
-    "token": "verification-token"
+    "token": "verification-token-from-email"
   }'
 ```
 
-**Returns**: `400 Bad Request - "Email verification not implemented yet"`
+**Response Example (Success):**
 
-### 6. Forgot Password
+```json
+{
+  "statusCode": 200,
+  "success": true,
+  "data": null,
+  "message": "Email verified successfully"
+}
+```
+
+**Note**:
+
+- Sets `is_verified = true` in the database
+- Deletes verification token from Redis
+- Prevents duplicate verification attempts
+
+### 7. Forgot Password
+
 ```bash
 curl -X POST http://localhost:3000/api/v1/auth/forgot-password \
   -H "Content-Type: application/json" \
@@ -105,26 +161,29 @@ curl -X POST http://localhost:3000/api/v1/auth/forgot-password \
 ```
 
 **Response Example (Success):**
+
 ```json
 {
   "statusCode": 200,
   "success": true,
   "data": {
     "message": "Password reset link has been sent to your registered mail",
-    "resetToken": "secure-token-here"  // Only in development mode
+    "resetToken": "secure-token-here" // Only in development mode
   },
   "message": "Password reset instructions sent successfully"
 }
 ```
 
-**Note**: 
+**Note**:
+
 - Requires Redis to be running
 - In production, reset token is not returned in response
 - In development, token is returned for testing purposes
 - Rate limited to 3 requests per email per hour
 - Redis keys: `password-reset-token:{token}` and `password-reset-rate:{email}`
 
-### 7. Reset Password
+### 8. Reset Password
+
 ```bash
 curl -X POST http://localhost:3000/api/v1/auth/reset-password \
   -H "Content-Type: application/json" \
@@ -135,6 +194,7 @@ curl -X POST http://localhost:3000/api/v1/auth/reset-password \
 ```
 
 **Response Example (Success):**
+
 ```json
 {
   "statusCode": 200,
@@ -145,19 +205,22 @@ curl -X POST http://localhost:3000/api/v1/auth/reset-password \
 ```
 
 **Password Requirements:**
+
 - Minimum 5 characters
 - At least 1 number
-- At least 1 special character (!@#$%^&*(),.?":{}|<>)
+- At least 1 special character (!@#$%^&\*(),.?":{}|<>)
 
 ## 👤 User Management Endpoints
 
-### 8. Get Current User Profile
+### 9. Get Current User Profile
+
 ```bash
 curl -X GET http://localhost:3000/api/v1/users/profile \
   -H "Authorization: Bearer YOUR_ACCESS_TOKEN"
 ```
 
 **Response Example:**
+
 ```json
 {
   "statusCode": 200,
@@ -176,7 +239,8 @@ curl -X GET http://localhost:3000/api/v1/users/profile \
 }
 ```
 
-### 9. Update User Profile
+### 10. Update User Profile
+
 ```bash
 curl -X PUT http://localhost:3000/api/v1/users/profile \
   -H "Content-Type: application/json" \
@@ -189,11 +253,13 @@ curl -X PUT http://localhost:3000/api/v1/users/profile \
 ```
 
 **Allowed Fields**:
+
 - `full_name` (string, max 100 chars)
 - `avatar_url` (valid URL)
 - `metadata` (JSON object)
 
-### 10. Delete User Account (Soft Delete)
+### 11. Delete User Account (Soft Delete)
+
 ```bash
 curl -X DELETE http://localhost:3000/api/v1/users/account \
   -H "Authorization: Bearer YOUR_ACCESS_TOKEN" \
@@ -202,7 +268,8 @@ curl -X DELETE http://localhost:3000/api/v1/users/account \
 
 **Note**: Sets `is_deleted=true` and `is_active=false`
 
-### 11. Get User by ID (Public Info)
+### 12. Get User by ID (Public Info)
+
 ```bash
 curl -X GET http://localhost:3000/api/v1/users/123 \
   -H "Authorization: Bearer YOUR_ACCESS_TOKEN"
@@ -212,12 +279,14 @@ curl -X GET http://localhost:3000/api/v1/users/123 \
 
 ## 🔧 System Endpoints
 
-### 12. Health Check
+### 13. Health Check
+
 ```bash
 curl -X GET http://localhost:3000/health
 ```
 
 **Response Example:**
+
 ```json
 {
   "status": "healthy",
@@ -230,14 +299,16 @@ curl -X GET http://localhost:3000/health
 }
 ```
 
-### 13. API Status
+### 14. API Status
+
 ```bash
 curl -X GET http://localhost:3000/api/v1/status
 ```
 
 **Returns**: List of all available endpoints
 
-### 14. Basic Service Check
+### 15. Basic Service Check
+
 ```bash
 curl -X GET http://localhost:3000/
 ```
@@ -297,12 +368,24 @@ curl -X POST http://localhost:3000/api/v1/auth/logout \
   -H "Authorization: Bearer $ACCESS_TOKEN" \
   -b cookies.txt
 
-# Step 9: Forgot Password (requires Redis)
+# Step 9: Send Email Verification (requires Redis)
+curl -X POST http://localhost:3000/api/v1/auth/send-verification \
+  -H "Content-Type: application/json" \
+  -d '{"email": "test@example.com"}'
+
+# Step 10: Verify Email (use token from step 9 if in dev mode)
+curl -X POST http://localhost:3000/api/v1/auth/verify-email \
+  -H "Content-Type: application/json" \
+  -d '{
+    "token": "verification-token-here"
+  }'
+
+# Step 11: Forgot Password (requires Redis)
 curl -X POST http://localhost:3000/api/v1/auth/forgot-password \
   -H "Content-Type: application/json" \
   -d '{"email": "test@example.com"}'
 
-# Step 10: Reset Password (use token from step 9 if in dev mode)
+# Step 12: Reset Password (use token from step 11 if in dev mode)
 curl -X POST http://localhost:3000/api/v1/auth/reset-password \
   -H "Content-Type: application/json" \
   -d '{
@@ -314,6 +397,7 @@ curl -X POST http://localhost:3000/api/v1/auth/reset-password \
 ## 🛠 Helper Commands
 
 ### Pretty JSON Output with jq
+
 ```bash
 # Install jq first
 # macOS: brew install jq
@@ -324,6 +408,7 @@ curl -X GET http://localhost:3000/health | jq .
 ```
 
 ### Verbose Mode (Debug Headers)
+
 ```bash
 curl -v -X POST http://localhost:3000/api/v1/auth/login \
   -H "Content-Type: application/json" \
@@ -331,11 +416,13 @@ curl -v -X POST http://localhost:3000/api/v1/auth/login \
 ```
 
 ### Save Response to File
+
 ```bash
 curl -X GET http://localhost:3000/api/v1/status -o status.json
 ```
 
 ### Using HTTPie (Alternative to curl)
+
 ```bash
 # Install: brew install httpie
 
@@ -356,7 +443,7 @@ http GET localhost:3000/api/v1/users/profile \
 3. **Server**: Ensure server is running (`npm run dev`) on port 3000
 4. **Redis**: Password reset functionality requires Redis running locally (`redis-server`)
 5. **Password Requirements**: Minimum 5 characters, 1 number, 1 special character
-6. **Token Expiry**: 
+6. **Token Expiry**:
    - Access token: 15 minutes
    - Refresh token: 7 days
    - Reset token: 15 minutes (stored in Redis)
@@ -381,28 +468,32 @@ graph LR
 ## 🐛 Common Issues
 
 ### Issue: "Unauthorized" error
+
 **Solution**: Token expired - refresh it using the refresh endpoint
 
 ### Issue: "User not found"
+
 **Solution**: User might be deleted or inactive
 
 ### Issue: "Invalid credentials"
+
 **Solution**: Check email/password combination
 
 ### Issue: Cookie not saved
+
 **Solution**: Use `-c cookies.txt` flag with curl
 
 ## 📊 Response Status Codes
 
-| Code | Meaning |
-|------|---------|
-| 200 | Success |
-| 201 | Created (Registration) |
-| 400 | Bad Request (Validation Error) |
-| 401 | Unauthorized (Invalid/Expired Token) |
-| 404 | Not Found |
-| 409 | Conflict (Email/Username Exists) |
-| 500 | Internal Server Error |
+| Code | Meaning                              |
+| ---- | ------------------------------------ |
+| 200  | Success                              |
+| 201  | Created (Registration)               |
+| 400  | Bad Request (Validation Error)       |
+| 401  | Unauthorized (Invalid/Expired Token) |
+| 404  | Not Found                            |
+| 409  | Conflict (Email/Username Exists)     |
+| 500  | Internal Server Error                |
 
 ## 🚦 Running the Server
 

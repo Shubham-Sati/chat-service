@@ -34,6 +34,9 @@ router.post("/login", validate(validateLogin), AuthController.login);
 // POST /api/v1/auth/refresh - Refresh access token
 router.post("/refresh", AuthController.refreshToken);
 
+// POST /api/v1/auth/send-verification - Send email verification
+router.post("/send-verification", AuthController.sendVerification);
+
 // POST /api/v1/auth/verify-email - Verify email address
 router.post("/verify-email", AuthController.verifyEmail);
 

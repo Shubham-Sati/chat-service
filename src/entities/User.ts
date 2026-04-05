@@ -55,6 +55,9 @@ export class User {
   is_active!: boolean;
 
   @Column({ default: false })
+  is_verified!: boolean; // Email verification status
+
+  @Column({ default: false })
   is_deleted!: boolean; // Soft delete flag
 
   @CreateDateColumn()
