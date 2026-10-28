@@ -93,6 +93,45 @@ class Logger {
       reset: "\x1b[0m", // Reset
     };
 
+    // Special formatting for API requests and Response logs (single line with colors)
+    if (message.includes("[API]") || message.includes("[Response]")) {
+      let specialColors: any = {};
+      let coloredMessage = message;
+
+      if (message.includes("[API]")) {
+        specialColors = {
+          green: "\x1b[42m\x1b[37m\x1b[1m", // Green background with white text + bold
+          yellow: "\x1b[43m\x1b[30m\x1b[1m", // Yellow background with black text + bold
+          reset: "\x1b[0m", // Reset
+        };
+
+        coloredMessage = message
+          .replace("[API]", `${specialColors.green}[API]${specialColors.reset}`)
+          .replace(
+            /\[(GET|POST|PUT|DELETE|PATCH)\]/,
+            `${specialColors.yellow}[$1]${specialColors.reset}`,
+          );
+      } else if (message.includes("[Response]")) {
+        specialColors = {
+          blue: "\x1b[44m\x1b[37m\x1b[1m", // Blue background with white text + bold
+          red: "\x1b[41m\x1b[37m\x1b[1m", // Red background with white text + bold
+          reset: "\x1b[0m", // Reset
+        };
+
+        const isError = level === "error";
+        const responseColor = isError ? specialColors.red : specialColors.blue;
+        coloredMessage = message.replace(
+          "[Response]",
+          `${responseColor}[Response]${specialColors.reset}`,
+        );
+      }
+
+      const dataStr = data ? JSON.stringify(data) : "";
+      const output = `[${timestamp}] [${colors[level]}${level.toUpperCase()}${colors.reset}] [${service}] ${coloredMessage} ${dataStr}`;
+      console.log(output);
+      return;
+    }
+
     // Format: [timestamp] [LEVEL] [service] message
     let output = `[${timestamp}] [${colors[level]}${level.toUpperCase()}${colors.reset}] [${service}] ${message}`;
 

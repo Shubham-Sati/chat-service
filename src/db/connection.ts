@@ -19,8 +19,7 @@ import logger from "@/common/logger";
 let dataSource: DataSource | null = null;
 let isInitialized = false;
 
-// Create the DataSource instance (not yet connected)
-// This follows the pattern from zoop-admin-service where configuration is set up first
+// Create the DataSource instance
 export const AppDataSource = new DataSource(getTypeORMConfig());
 
 /**

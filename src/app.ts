@@ -10,6 +10,7 @@ import express, { Express, Request, Response } from "express";
 import bodyParser from "body-parser";
 import helmet from "helmet";
 import cors from "cors";
+import cookieParser from "cookie-parser";
 import requestIp from "request-ip";
 import { Server as NetServer } from "net";
 import logger from "@/common/logger";
@@ -17,7 +18,10 @@ import {
   initializeDatabase,
   closeDatabase,
   isConnected,
-} from "@/database/connection";
+} from "@/db/connection";
+import { initializeRedis, closeRedis, isRedisConnected } from "@/config/redis";
+import routes from "@/routes";
+import { requestLogger } from "@/common/middleware/requestLogger.middleware";
 
 export default class App {
   private httpServer: Express = express();
@@ -33,11 +37,15 @@ export default class App {
     this.httpServer.use(helmet());
 
     this.httpServer.use(cors());
+    this.httpServer.use(cookieParser());
     this.httpServer.use(requestIp.mw());
     this.httpServer.use(
       bodyParser.urlencoded({ limit: "70mb", extended: true }),
     );
     this.httpServer.use(bodyParser.json({ limit: "70mb" }));
+
+    // API request logging middleware
+    this.httpServer.use(requestLogger);
 
     // Default route (same as zoop-admin-service)
     this.httpServer.get("/", (req: Request, res: Response) => {
@@ -55,8 +63,14 @@ export default class App {
         database: {
           connected: isConnected(),
         },
+        redis: {
+          connected: isRedisConnected(),
+        },
       });
     });
+
+    // Mount API routes
+    this.httpServer.use(routes);
 
     // Handle 404 (same pattern as zoop-admin-service)
     this.httpServer.use("*", (req: Request, res: Response) => {
@@ -79,6 +93,20 @@ export default class App {
       // Initialize database connection before starting server
       await initializeDatabase();
       logger.info(`🏅 Database connection established`);
+
+      // Initialize Redis connection
+      try {
+        await initializeRedis();
+        logger.info(`🏅 Redis connection established`);
+      } catch (redisError) {
+        logger.warn(
+          "⚠️ Redis connection failed - some features may be unavailable",
+          {
+            error: (redisError as Error).message,
+          },
+        );
+        // Continue without Redis
+      }
     } catch (error) {
       // If database connection fails, don't start the server
       // This prevents the app from running without database
@@ -96,8 +124,10 @@ export default class App {
       // Handle server close event
       server.on("close", async (e: any) => {
         logger.info("🔻 Chat service shutting down", { data: e });
-        // Close database connection before exit
+
+        // Close database and Redis connections before exit
         await closeDatabase();
+        await closeRedis();
         process.exit();
       });
 
@@ -106,6 +136,7 @@ export default class App {
       process.on("SIGINT", async () => {
         logger.info("Received SIGINT, shutting down gracefully");
         await closeDatabase();
+        await closeRedis();
         server.close();
       });
 
@@ -114,6 +145,7 @@ export default class App {
       process.on("SIGTERM", async () => {
         logger.info("Received SIGTERM, shutting down gracefully");
         await closeDatabase();
+        await closeRedis();
         server.close();
       });
     });
